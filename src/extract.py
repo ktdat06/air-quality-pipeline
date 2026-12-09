@@ -4,6 +4,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 import requests
+import argparse
 
 WEATHER_URL = "https://api.open-meteo.com/v1/forecast"
 AIR_URL = "https://air-quality-api.open-meteo.com/v1/air-quality"
@@ -12,15 +13,32 @@ AIR_VARS = "pm2_5,pm10"
 WEATHER_VARS = "temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m"
 TIMEOUT_SECONDS = 30
 
+DEFAULT_PAST_DAYS = 1
+MAX_PAST_DAYS = 92
+
 ROOT = Path(__file__).resolve().parent.parent
 
-def fetch(url, latitude, longitude, hourly):
+def past_days_type(value):
+    n = int(value)
+    if not 0 <= n <= MAX_PAST_DAYS:
+        raise argparse.ArgumentTypeError(f"phải trong khoảng 0..{MAX_PAST_DAYS}, nhận {n}")
+    return n
+
+def parse_args():
+    parser = argparse.ArgumentParser(description="Extract air + weather từ Open-Meteo")
+    parser.add_argument(
+        "--past-days", type=past_days_type, default=DEFAULT_PAST_DAYS,
+        help=f"Số ngày quá khứ cần lấy (mặc định {DEFAULT_PAST_DAYS}, backfill tối đa {MAX_PAST_DAYS})",
+    )
+    return parser.parse_args()
+
+def fetch(url, latitude, longitude, hourly, past_days):
     params = {
         "latitude": latitude,
         "longitude": longitude,
         "hourly": hourly,
         "timezone": "Asia/Ho_Chi_Minh",
-        "past_days": 1,
+        "past_days": past_days,
     }
     response = requests.get(url, params=params, timeout=TIMEOUT_SECONDS)
     if not response.ok:
@@ -35,10 +53,10 @@ def read_locations():
         return list(csv.DictReader(f))
 
 
-def fetch_with_retry(url, latitude, longitude, hourly, attempts=3):
+def fetch_with_retry(url, latitude, longitude, hourly, past_days, attempts=3):
     for attempt in range(1, attempts + 1):
         try:
-            return fetch(url, latitude, longitude, hourly)
+            return fetch(url, latitude, longitude, hourly, past_days)
         except requests.exceptions.HTTPError as exc:
             status = exc.response.status_code if exc.response is not None else None
             is_client_error = status is not None and 400 <= status < 500 and status != 429
@@ -65,8 +83,10 @@ def save_raw(data, source, location_id, fetched_at):
 
 
 def main():
+    args = parse_args()
     fetched_at = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     locations = read_locations()
+    print(f"Start ({fetched_at}): past_days={args.past_days}, locations={len(locations)}")
 
     sources = [
         ("air", AIR_URL, AIR_VARS),
@@ -83,8 +103,10 @@ def main():
             try:
                 lat = float(loc["latitude"])
                 lon = float(loc["longitude"])
-                data = fetch_with_retry(url, lat, lon, hourly, attempts=3)
+                data = fetch_with_retry(url, lat, lon, hourly, args.past_days, attempts=3)
                 save_raw(data, source, location_id, fetched_at)
+                n_hours = len(data.get("hourly", {}).get("time", []))
+                print(f"[OK] {source} | {location_id}: {n_hours} giờ")
                 success_count += 1
             except Exception as exc:
                 failure_count += 1
