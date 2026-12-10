@@ -66,7 +66,7 @@ Locations: Hà Nội (HN), Đà Nẵng (DN), TP. Hồ Chí Minh (HCM), Cần Th�
 │   ├── schema.sql              # tables
 │   ├── seed_locations.sql
 │   ├── views.sql               # v_air_weather_hourly
-│   └── analysis/               # coverage, gap check, analysis queries
+│   └── analysis/               # coverage, analysis queries
 └── src/
     ├── extract.py              # API → raw JSON (supports --past-days for backfill)
     ├── transform.py            # raw JSON → rows
@@ -114,7 +114,7 @@ Locations: Hà Nội (HN), Đà Nẵng (DN), TP. Hồ Chí Minh (HCM), Cần Th�
 
 ```powershell
 # 1. Environment
-python -m venv venv
+python -m venv .venv
 .\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 
