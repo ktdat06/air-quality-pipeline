@@ -13,7 +13,7 @@ AIR_VARS = "pm2_5,pm10"
 WEATHER_VARS = "temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m"
 TIMEOUT_SECONDS = 30
 
-DEFAULT_PAST_DAYS = 1
+DEFAULT_PAST_DAYS = 2
 MAX_PAST_DAYS = 92
 
 ROOT = Path(__file__).resolve().parent.parent
