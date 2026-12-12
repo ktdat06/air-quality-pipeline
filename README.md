@@ -172,7 +172,6 @@ Queries in `sql/analysis/`:
 
 | File | Question |
 |---|---|
-| `00_gap_check.sql` | Are there missing hours? (`LAG` window function) |
 | `01_coverage.sql`, `01b_common_range.sql` | How much data does each source cover? |
 | `02_daily_pm25.sql` | Daily PM2.5 per city, compared with the WHO 24-hour guideline (15 µg/m³) |
 | `03_rain_wind_vs_pm25.sql` | How does PM2.5 differ across rain and wind conditions? |
